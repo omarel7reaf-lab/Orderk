@@ -1,303 +1,283 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   TrendingUp, 
   Users, 
   Clock, 
   Utensils, 
-  ChevronDown, 
-  Download, 
   RefreshCw, 
   ArrowUpRight, 
   Flame, 
-  AlertTriangle, 
-  CreditCard, 
-  Star, 
-  ChefHat
+  DollarSign,
+  Sparkles,
+  Crown,
+  Lock,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  AlertCircle,
+  CheckCircle2
 } from 'lucide-react';
-import { ACTIVITY_FEED, STAFF_ASSIGNMENTS } from '../data/mockData';
 import { NavView } from '../types/pos';
 import { SafeImage } from '../components/SafeImage';
+import { playChime } from '../utils/sound';
+
+// Passcode change owner-only password (secret — only owner knows)
+const OWNER_CHANGE_PASSWORD = 'OWNER@K2024';
 
 interface DashboardViewProps {
   onNavigate: (view: NavView) => void;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
+  const [showPasscodeSection, setShowPasscodeSection] = useState(false);
+  const [ownerPassword, setOwnerPassword] = useState('');
+  const [ownerPasswordVerified, setOwnerPasswordVerified] = useState(false);
+  const [showOwnerPwd, setShowOwnerPwd] = useState(false);
+  const [newMasterCode, setNewMasterCode] = useState('');
+  const [showNewCode, setShowNewCode] = useState(false);
+  const [changeError, setChangeError] = useState('');
+  const [changeSuccess, setChangeSuccess] = useState('');
+
+  const handleVerifyOwnerPassword = () => {
+    if (ownerPassword === OWNER_CHANGE_PASSWORD) {
+      setOwnerPasswordVerified(true);
+      setChangeError('');
+      playChime('success');
+    } else {
+      setChangeError('❌ كلمة المرور الخاصة بصاحب الموقع غير صحيحة!');
+      setOwnerPassword('');
+      playChime('bump');
+    }
+  };
+
+  const handleChangeMasterPasscode = () => {
+    const code = newMasterCode.trim();
+    if (!/^\d{8}$/.test(code)) {
+      setChangeError('⚠️ الرمز الجديد يجب أن يكون 8 أرقام فقط!');
+      playChime('bump');
+      return;
+    }
+    // Store in localStorage so StaffPasscodeModal can read it
+    localStorage.setItem('orderk_master_passcode_override', code);
+    setChangeSuccess(`✅ تم تغيير الرمز المتعارف عليه بنجاح إلى: ${code}`);
+    setChangeError('');
+    setNewMasterCode('');
+    setOwnerPasswordVerified(false);
+    setOwnerPassword('');
+    setShowPasscodeSection(false);
+    playChime('success');
+  };
+
   return (
-    <div className="p-3 sm:p-5 md:p-6 space-y-4 md:space-y-6 max-w-[1600px] mx-auto responsive-view-container">
-      {/* Banner / Shift Live Telemetry */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-4 pb-2 border-b border-white/[0.06]">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-            <span className="text-[10px] md:text-[11px] font-bold tracking-wider uppercase text-rose-400">
-              Shift Live Telemetry
+    <div className="p-4 sm:p-6 md:p-8 space-y-8 max-w-[1400px] mx-auto select-none">
+      
+      {/* ── 1. Clean, Spacious Executive Header ── */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/[0.08]">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-xs font-bold tracking-wider uppercase text-emerald-400 flex items-center gap-1">
+              <Crown className="w-3.5 h-3.5 text-amber-400" />
+              لوحة بيانات صاحب الموقع • تقرير الأداء المباشر
             </span>
-            <span className="text-[10px] md:text-[11px] text-slate-500">• Updated 42s ago</span>
           </div>
-          <h1 className="text-lg sm:text-xl md:text-2xl font-bold text-white tracking-tight mobile-title">
-            Good evening, Elena. Downtown Bistro is operating at peak efficiency.
+          <h1 className="text-xl sm:text-2xl md:text-3xl font-extrabold text-white tracking-tight">
+            ملخص أداء وتشغيل OrderK Bistro
           </h1>
+          <p className="text-xs sm:text-sm text-slate-400">
+            بيانات اليوم المباشرة • تم التحديث الآن
+          </p>
         </div>
 
-        {/* Filters & Actions */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#131738] border border-white/[0.08] text-xs text-slate-200 hover:bg-[#181f4a] transition">
-            <Clock className="w-3.5 h-3.5 text-coral-400" />
-            <span className="text-[11px] sm:text-xs">Today: Dinner</span>
-            <ChevronDown className="w-3 h-3 text-slate-400 ml-0.5" />
-          </button>
-
-          <button className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#131738] border border-white/[0.08] text-xs text-slate-200 hover:bg-[#181f4a] transition">
-            <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
-            <span className="text-[11px] sm:text-xs">vs. Last Friday</span>
-            <ChevronDown className="w-3 h-3 text-slate-400 ml-0.5" />
-          </button>
-
-          <button className="p-2 rounded-xl bg-[#131738] border border-white/[0.08] text-slate-300 hover:text-white transition" title="Export Data">
-            <Download className="w-3.5 h-3.5" />
-          </button>
-          
-          <button className="p-2 rounded-xl bg-[#131738] border border-white/[0.08] text-slate-300 hover:text-white transition" title="Refresh Telemetry">
-            <RefreshCw className="w-3.5 h-3.5" />
+        {/* Refresh button */}
+        <div className="flex items-center gap-3">
+          <button 
+            onClick={() => playChime('bump')}
+            className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-[#121638] hover:bg-[#181f4a] border border-white/10 text-xs text-slate-200 transition active:scale-95 shadow-sm"
+          >
+            <RefreshCw className="w-3.5 h-3.5 text-coral-400" />
+            <span>تحديث البيانات المباشرة</span>
           </button>
         </div>
       </div>
 
-      {/* Top 4 Metric KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Gross Revenue */}
-        <div className="p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl relative overflow-hidden group hover:border-white/[0.14] transition">
-          <div className="flex items-center justify-between text-xs text-slate-400 uppercase font-semibold tracking-wider">
-            <span>Gross Revenue Today</span>
-            <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400">
-              <TrendingUp className="w-3.5 h-3.5" />
+      {/* ── 2. Top 4 Executive KPI Cards (Airy & Spacious) ── */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        
+        {/* Card 1: Gross Revenue */}
+        <div className="p-6 rounded-3xl bg-[#0f1433] border border-white/[0.08] shadow-xl hover:border-coral-400/30 transition-all space-y-3">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-bold uppercase tracking-wider">
+            <span>إجمالي الإيرادات اليوم</span>
+            <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+              <TrendingUp className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 text-3xl font-extrabold text-white tracking-tight font-sans">
-            $8,429.50
+          <div className="text-3xl font-black text-white font-mono tracking-tight">
+            28,450 <span className="text-sm font-sans font-bold text-slate-400">ج.م</span>
           </div>
-          <div className="mt-3 space-y-1.5">
-            <div className="flex justify-between text-[11px] text-slate-400">
-              <span>Target: $10,500.00</span>
-              <span className="text-emerald-400 font-semibold">80.2% achieved</span>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-[#1b224c] overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full" style={{ width: '80.2%' }}></div>
-            </div>
-          </div>
-          <div className="mt-3 pt-3 border-t border-white/[0.05] flex items-center justify-between text-[11px] text-slate-400">
-            <span>Est. Close: <strong className="text-white">$11,200</strong></span>
-            <span className="text-emerald-400 font-semibold flex items-center">
-              +$720 vs Pace
-            </span>
+          <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+            <span>الهدف اليومي: 32,000 ج.م</span>
+            <span className="text-emerald-400 font-bold">+14.2% مقارنة بأمس</span>
           </div>
         </div>
 
-        {/* Total Tickets */}
-        <div className="p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl relative overflow-hidden group hover:border-white/[0.14] transition">
-          <div className="flex items-center justify-between text-xs text-slate-400 uppercase font-semibold tracking-wider">
-            <span>Total Tickets</span>
-            <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[10px] font-bold border border-purple-500/30">
-              Live
+        {/* Card 2: Estimated Net Profit */}
+        <div className="p-6 rounded-3xl bg-[#0f1433] border border-white/[0.08] shadow-xl hover:border-emerald-400/30 transition-all space-y-3">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-bold uppercase tracking-wider">
+            <span>صافي الربح التقديري</span>
+            <span className="p-2 rounded-xl bg-amber-500/10 text-amber-400">
+              <Sparkles className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-white tracking-tight">142</span>
-            <span className="text-xs text-slate-400">orders</span>
+          <div className="text-3xl font-black text-emerald-400 font-mono tracking-tight">
+            20,180 <span className="text-sm font-sans font-bold text-slate-400">ج.م</span>
           </div>
-          <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-            <div className="p-2 rounded-xl bg-[#151c44] border border-white/[0.04]">
-              <div className="text-sm font-bold text-emerald-400">118</div>
-              <div className="text-[10px] text-slate-400">Served</div>
-            </div>
-            <div className="p-2 rounded-xl bg-[#151c44] border border-white/[0.04]">
-              <div className="text-sm font-bold text-coral-400">14</div>
-              <div className="text-[10px] text-slate-400">In Prep</div>
-            </div>
-            <div className="p-2 rounded-xl bg-[#151c44] border border-white/[0.04]">
-              <div className="text-sm font-bold text-rose-400">10</div>
-              <div className="text-[10px] text-slate-400">Void/Ret</div>
-            </div>
+          <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+            <span>متوسط هامش الربح</span>
+            <span className="text-emerald-400 font-bold font-mono">71% صافي</span>
           </div>
         </div>
 
-        {/* Floor Occupancy */}
-        <div className="p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl relative overflow-hidden group hover:border-white/[0.14] transition">
-          <div className="flex items-center justify-between text-xs text-slate-400 uppercase font-semibold tracking-wider">
-            <span>Floor Occupancy</span>
-            <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[10px] font-bold border border-blue-500/30">
-              Seated
+        {/* Card 3: Total Orders */}
+        <div className="p-6 rounded-3xl bg-[#0f1433] border border-white/[0.08] shadow-xl hover:border-purple-400/30 transition-all space-y-3">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-bold uppercase tracking-wider">
+            <span>الطلبات المنجزة الليلة</span>
+            <span className="p-2 rounded-xl bg-purple-500/10 text-purple-400">
+              <Utensils className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-white tracking-tight">84%</span>
-            <span className="text-xs text-slate-400">(21/25 Tables)</span>
+          <div className="text-3xl font-black text-white font-mono tracking-tight">
+            142 <span className="text-sm font-sans font-bold text-slate-400">طلب</span>
           </div>
-          <div className="mt-3 space-y-1.5">
-            <div className="flex justify-between text-[11px] text-slate-400">
-              <span>Average Table Turn</span>
-              <span className="text-white font-semibold">48 mins</span>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-[#1b224c] overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-blue-500 to-coral-400 rounded-full" style={{ width: '84%' }}></div>
-            </div>
-          </div>
-          <div className="mt-3 pt-3 border-t border-white/[0.05] flex items-center justify-between text-[11px] text-slate-400">
-            <span>Reservations remaining</span>
-            <span className="text-white font-semibold">18 Parties</span>
+          <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+            <span>118 تم تقديمها</span>
+            <span className="text-coral-400 font-bold">14 قيد التحضير بالمطبخ</span>
           </div>
         </div>
 
-        {/* Kitchen Velocity */}
-        <div className="p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl relative overflow-hidden group hover:border-white/[0.14] transition">
-          <div className="flex items-center justify-between text-xs text-slate-400 uppercase font-semibold tracking-wider">
-            <span>Kitchen Velocity</span>
-            <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">
-              ⚡ Rapid
+        {/* Card 4: Floor Occupancy */}
+        <div className="p-6 rounded-3xl bg-[#0f1433] border border-white/[0.08] shadow-xl hover:border-cyan-400/30 transition-all space-y-3">
+          <div className="flex items-center justify-between text-xs text-slate-400 font-bold uppercase tracking-wider">
+            <span>نسبة إشغال الصالة</span>
+            <span className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400">
+              <Users className="w-4 h-4" />
             </span>
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-white tracking-tight">11.4</span>
-            <span className="text-xs text-slate-400">mins avg</span>
+          <div className="text-3xl font-black text-white font-mono tracking-tight">
+            84% <span className="text-sm font-sans font-bold text-slate-400">(21/25 طاولة)</span>
           </div>
-          <div className="mt-3 space-y-1 text-[11px] text-slate-400">
-            <div className="flex justify-between">
-              <span>SLA Target: &lt; 14 mins</span>
-              <span className="text-amber-400 font-medium">Peak wait: 18m</span>
-            </div>
-            <div className="w-full h-1.5 rounded-full bg-[#1b224c] overflow-hidden">
-              <div className="h-full bg-emerald-400 rounded-full" style={{ width: '75%' }}></div>
-            </div>
-          </div>
-          <div className="mt-3 pt-3 border-t border-white/[0.05] flex items-center justify-between text-[11px] text-slate-400">
-            <span>KDS Active Rail</span>
-            <span className="text-emerald-400 font-semibold">4 Expediting</span>
+          <div className="pt-2 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+            <span>متوسط مكوث الطاولة</span>
+            <span className="text-white font-bold">48 دقيقة</span>
           </div>
         </div>
       </div>
 
-      {/* Middle Row: Hourly Chart & Top Dishes */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Hourly Revenue & Velocity Chart */}
-        <div className="lg:col-span-2 p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl flex flex-col justify-between">
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-              <div>
-                <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
-                  <span>Hourly Revenue & Ticket Velocity</span>
-                  <span className="px-2 py-0.5 text-[10px] rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                    Rush
-                  </span>
-                </h3>
-                <p className="text-xs text-slate-400">Service rush volume distribution (12:00 to 23:00)</p>
-              </div>
-
-              <div className="flex items-center gap-3 text-xs text-slate-300">
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-coral-400"></span>
-                  Revenue ($)
+      {/* ── 4. Owner-Only: Change Master Passcode Section ── */}
+      {/* ── 3. Middle Section: Clean Hourly Revenue Trend & Top 4 Dishes ── */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Hourly Trend Chart (Wide, Clean, Airy) */}
+        <div className="lg:col-span-2 p-6 sm:p-7 rounded-3xl bg-[#0f1433] border border-white/[0.08] shadow-xl flex flex-col justify-between space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-bold text-white tracking-tight flex items-center gap-2">
+                <span>توزيع المبيعات عبر ساعات العمل</span>
+                <span className="px-2.5 py-0.5 text-[10px] font-bold rounded-full bg-coral-500/20 text-coral-300 border border-coral-500/30">
+                  ساعات الذروة 🔥
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
-                  Order Count
-                </span>
-              </div>
+              </h2>
+              <p className="text-xs text-slate-400 mt-1">توزيع الإيراد وعدد الطلبات من الساعة 12 ظهراً حتى منتصف الليل</p>
             </div>
 
-            {/* Custom Interactive SVG / Bar Chart Representation */}
-            <div className="relative pt-6 pb-2 overflow-x-auto no-scrollbar">
-              {/* Peak window highlight pill */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-coral-500/20 text-coral-300 text-[10px] font-bold border border-coral-500/30 flex items-center gap-1 whitespace-nowrap">
-                <Flame className="w-3 h-3 text-coral-400 fill-coral-400" />
-                <span>PEAK DINNER WINDOW (17:00 - 21:00)</span>
-              </div>
+            <div className="flex items-center gap-3 text-xs text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-coral-400" />
+                المبيعات (ج.م)
+              </span>
+            </div>
+          </div>
 
-              <div className="h-44 flex items-end justify-between gap-1.5 sm:gap-2 pt-6 px-1 sm:px-2 min-w-[480px] sm:min-w-0">
-                {[
-                  { hour: '12h', rev: 320, orders: 12, height: '22%' },
-                  { hour: '13h', rev: 450, orders: 16, height: '30%' },
-                  { hour: '14h', rev: 380, orders: 14, height: '26%' },
-                  { hour: '15h', rev: 210, orders: 8, height: '18%' },
-                  { hour: '16h', rev: 290, orders: 10, height: '20%' },
-                  { hour: '17h', rev: 720, orders: 24, height: '52%', highlight: true },
-                  { hour: '18h', rev: 1420, orders: 38, height: '92%', peak: true },
-                  { hour: '19h', rev: 1280, orders: 34, height: '84%', peak: true },
-                  { hour: '20h', rev: 980, orders: 28, height: '68%', highlight: true },
-                  { hour: '21h', rev: 610, orders: 19, height: '42%' },
-                  { hour: '22h', rev: 310, orders: 9, height: '24%' }
-                ].map((bar, i) => (
-                  <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end group">
-                    <div className="w-full max-w-[34px] rounded-t-lg transition-all duration-300 group-hover:brightness-125 relative flex items-end justify-center"
-                         style={{ height: bar.height }}>
-                      <div className={`w-full h-full rounded-t-lg ${
-                        bar.peak 
-                          ? 'bg-gradient-to-t from-coral-500 to-[#ffa59b] shadow-lg shadow-coral-500/30' 
-                          : bar.highlight 
-                            ? 'bg-gradient-to-t from-indigo-600 to-purple-400' 
-                            : 'bg-[#1a214d] group-hover:bg-[#252f6d]'
-                      }`}></div>
-                      
-                      {/* Tooltip on hover */}
-                      <div className="opacity-0 group-hover:opacity-100 pointer-events-none absolute -top-10 bg-[#090b1c] text-white text-[10px] px-2 py-1 rounded shadow-xl border border-white/10 whitespace-nowrap z-20 transition">
-                        ${bar.rev} • {bar.orders} ord
-                      </div>
+          {/* Bar Chart Representation */}
+          <div className="pt-4 pb-2">
+            <div className="h-48 flex items-end justify-between gap-2 sm:gap-3 px-2">
+              {[
+                { hour: '12:00', rev: '1,200', height: '24%' },
+                { hour: '14:00', rev: '1,950', height: '36%' },
+                { hour: '16:00', rev: '1,600', height: '30%' },
+                { hour: '17:00', rev: '3,200', height: '56%' },
+                { hour: '18:00', rev: '5,800', height: '94%', peak: true },
+                { hour: '19:00', rev: '5,200', height: '86%', peak: true },
+                { hour: '20:00', rev: '4,100', height: '68%' },
+                { hour: '21:00', rev: '3,400', height: '54%' },
+                { hour: '22:00', rev: '2,000', height: '38%' }
+              ].map((bar, i) => (
+                <div key={i} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                  <div 
+                    className="w-full max-w-[42px] rounded-t-xl transition-all duration-300 group-hover:scale-105 relative flex items-end justify-center"
+                    style={{ height: bar.height }}
+                  >
+                    <div className={`w-full h-full rounded-t-xl ${
+                      bar.peak 
+                        ? 'bg-gradient-to-t from-coral-500 to-[#ffa59b] shadow-lg shadow-coral-500/40' 
+                        : 'bg-[#18204e] group-hover:bg-[#222c6b]'
+                    }`} />
+                    
+                    {/* Tooltip */}
+                    <div className="opacity-0 group-hover:opacity-100 pointer-events-none absolute -top-8 bg-[#07091a] text-white text-[10px] font-mono px-2 py-0.5 rounded-lg border border-white/10 whitespace-nowrap z-20 transition">
+                      {bar.rev} ج.م
                     </div>
-                    <span className={`text-[10px] font-mono ${bar.peak ? 'text-coral-300 font-bold' : 'text-slate-400'}`}>
-                      {bar.hour}
-                    </span>
                   </div>
-                ))}
-              </div>
+                  <span className={`text-[10px] font-mono ${bar.peak ? 'text-coral-300 font-bold' : 'text-slate-400'}`}>
+                    {bar.hour}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
 
-          <div className="pt-3 border-t border-white/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-slate-400">
-            <span className="flex items-center gap-1 text-slate-300">
-              <TrendingUp className="w-3.5 h-3.5 text-coral-400" />
-              Dinner ticket avg: <strong className="text-white">$59.36</strong>
-            </span>
-            <span className="font-mono text-emerald-400">Pace: 18.2 tickets/hr</span>
+          <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400">
+            <span>فترة العشاء هي الأعلى إيراداً (18:00 - 21:00)</span>
+            <span className="font-bold text-emerald-400">متوسط قيمة الطلب: 200 ج.م</span>
           </div>
         </div>
 
-        {/* Top Dishes Tonight */}
-        <div className="p-4 sm:p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl flex flex-col justify-between">
+        {/* Top 4 Signature Dishes Sold Tonight */}
+        <div className="p-6 sm:p-7 rounded-3xl bg-[#0f1433] border border-white/[0.08] shadow-xl flex flex-col justify-between space-y-5">
           <div>
-            <div className="flex items-center justify-between mb-3 sm:mb-4">
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="text-sm font-bold text-white tracking-tight">Top Dishes Tonight</h3>
-                <p className="text-xs text-slate-400">Ranked by revenue contribution & volume</p>
+                <h2 className="text-base font-bold text-white tracking-tight">أكثر الأطباق طلباً الليلة</h2>
+                <p className="text-xs text-slate-400 mt-0.5">مرتبة بحجم الإيراد والمبيعات</p>
               </div>
               <Utensils className="w-4 h-4 text-coral-400" />
             </div>
 
-            <div className="space-y-2.5 sm:space-y-3">
+            <div className="space-y-3">
               {[
-                { rank: 1, name: 'Prime Dry-Aged Ribeye', sold: '38 sold tonight', rev: '$1,976', margin: '72% Margin', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=120&auto=format&fit=crop&q=80' },
-                { rank: 2, name: 'Truffle Tagliolini', sold: '46 sold tonight', rev: '$1,196', margin: '81% Margin', img: 'https://images.unsplash.com/photo-1621996346565-e3d5d6281292?w=120&auto=format&fit=crop&q=80' },
-                { rank: 3, name: 'Smoked Old Fashioned', sold: '64 sold tonight', rev: '$1,024', margin: '86% Margin', img: 'https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=120&auto=format&fit=crop&q=80' },
-                { rank: 4, name: 'Wild Mushroom Risotto', sold: '33 sold tonight', rev: '$792', margin: '79% Margin', img: 'https://images.unsplash.com/photo-1541529086526-db283c563270?w=120&auto=format&fit=crop&q=80' }
+                { rank: 1, name: 'Prime Dry-Aged Ribeye', sold: '38 وجبة', rev: '5,510 ج.م', img: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=120&auto=format&fit=crop&q=80' },
+                { rank: 2, name: 'Truffle Tagliolini', sold: '46 وجبة', rev: '3,450 ج.م', img: 'https://images.unsplash.com/photo-1621996346565-e3d5d6281292?w=120&auto=format&fit=crop&q=80' },
+                { rank: 3, name: 'Wagyu Burger & Fries', sold: '42 وجبة', rev: '2,730 ج.م', img: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=120&auto=format&fit=crop&q=80' },
+                { rank: 4, name: 'Truffle Mushroom Arancini', sold: '33 وجبة', rev: '1,254 ج.م', img: 'https://images.unsplash.com/photo-1541529086526-db283c563270?w=120&auto=format&fit=crop&q=80' }
               ].map((dish) => (
-                <div key={dish.rank} className="flex items-center justify-between p-2 rounded-xl bg-[#141a3d] hover:bg-[#1a2350] border border-white/[0.04] transition group">
+                <div key={dish.rank} className="flex items-center justify-between p-2.5 rounded-2xl bg-[#141a3d] border border-white/[0.04] transition group">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-coral-500 to-rose-400 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-coral-500 to-rose-400 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
                       {dish.rank}
                     </div>
                     <SafeImage 
                       src={dish.img} 
                       alt={dish.name}
-                      className="w-10 h-10 rounded-lg object-cover flex-shrink-0 ring-1 ring-white/10" 
+                      className="w-10 h-10 rounded-xl object-cover flex-shrink-0 ring-1 ring-white/10" 
                     />
                     <div className="truncate">
-                      <div className="text-xs font-semibold text-white truncate group-hover:text-coral-300 transition">{dish.name}</div>
+                      <div className="text-xs font-bold text-white truncate">{dish.name}</div>
                       <div className="text-[10px] text-slate-400">{dish.sold}</div>
                     </div>
                   </div>
 
                   <div className="text-right flex-shrink-0 pl-2">
-                    <div className="text-xs font-bold text-white">{dish.rev}</div>
-                    <div className="text-[10px] text-emerald-400 font-medium">{dish.margin}</div>
+                    <div className="text-xs font-bold text-emerald-400 font-mono">{dish.rev}</div>
                   </div>
                 </div>
               ))}
@@ -306,176 +286,115 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onNavigate }) => {
 
           <button 
             onClick={() => onNavigate('menu-recipes')}
-            className="w-full mt-4 py-2 text-center text-xs text-coral-400 hover:text-coral-300 font-medium hover:underline flex items-center justify-center gap-1"
+            className="w-full py-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-200 hover:text-white transition flex items-center justify-center gap-1.5"
           >
-            <span>View Full Menu Analytics</span>
-            <ArrowUpRight className="w-3.5 h-3.5" />
+            <span>عرض تفاصيل القائمة والوصفات</span>
+            <ArrowUpRight className="w-3.5 h-3.5 text-coral-400" />
           </button>
         </div>
       </div>
 
-      {/* Lower Row: Live Service Activity Feed + Floor Snapshot */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Activity Feed */}
-        <div className="lg:col-span-2 p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
-              <span>Live Service Activity Feed</span>
-            </h3>
-            <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/30">
-              Real-time Sync
-            </span>
+      {/* ── 4. Owner-Only: Change Master Passcode Section ── */}
+      {/* ── 4. Owner-Only: Change Master Passcode Section ── */}
+      <div className="p-5 sm:p-6 rounded-3xl bg-[#0d1030] border border-amber-500/20 shadow-xl space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Crown className="w-4 h-4 text-amber-400" />
+            <h2 className="text-sm font-bold text-white">إعدادات صاحب الموقع</h2>
           </div>
+          <button
+            onClick={() => { setShowPasscodeSection(p => !p); setChangeError(''); setChangeSuccess(''); setOwnerPasswordVerified(false); setOwnerPassword(''); setNewMasterCode(''); }}
+            className="text-xs text-amber-400 hover:text-amber-300 font-bold transition flex items-center gap-1"
+          >
+            <Lock className="w-3 h-3" />
+            {showPasscodeSection ? 'إخفاء' : 'تغيير الرمز المتعارف عليه'}
+          </button>
+        </div>
 
-          <div className="space-y-3">
-            {ACTIVITY_FEED.map((act) => (
-              <div 
-                key={act.id} 
-                className="p-3 rounded-xl bg-[#131838] border border-white/[0.04] flex items-start justify-between gap-3 hover:border-white/[0.1] transition"
-              >
-                <div className="flex items-start gap-3">
-                  <div className={`p-2 rounded-xl mt-0.5 flex-shrink-0 ${
-                    act.type === 'vip' ? 'bg-amber-500/15 text-amber-400' :
-                    act.type === 'inventory' ? 'bg-emerald-500/15 text-emerald-400' :
-                    act.type === 'settled' ? 'bg-blue-500/15 text-blue-400' :
-                    'bg-rose-500/15 text-rose-400'
-                  }`}>
-                    {act.type === 'vip' && <Star className="w-4 h-4 fill-amber-400/40" />}
-                    {act.type === 'inventory' && <AlertTriangle className="w-4 h-4" />}
-                    {act.type === 'settled' && <CreditCard className="w-4 h-4" />}
-                    {act.type === 'delay' && <Clock className="w-4 h-4" />}
-                  </div>
+        {changeSuccess && (
+          <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+            <span className="font-bold">{changeSuccess}</span>
+          </div>
+        )}
 
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-white">{act.title}</span>
-                      {act.badge && (
-                        <span className="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
-                          {act.badge}
-                        </span>
-                      )}
-                      {act.tag && (
-                        <span className="px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 text-[10px] font-bold">
-                          {act.tag}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">{act.subtitle}</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
-                  <span className="text-[10px] text-slate-500 whitespace-nowrap">{act.time}</span>
-                  {act.hasPing && (
-                    <button className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-[10px] font-bold border border-rose-500/40 transition">
-                      Ping Station
+        {showPasscodeSection && (
+          <div className="space-y-3 pt-2 border-t border-white/[0.06]">
+            {!ownerPasswordVerified ? (
+              <>
+                <p className="text-xs text-slate-400">أدخل كلمة المرور الخاصة بصاحب الموقع للمتابعة:</p>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <Lock className="w-4 h-4 text-amber-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type={showOwnerPwd ? 'text' : 'password'}
+                      value={ownerPassword}
+                      onChange={e => { setOwnerPassword(e.target.value); setChangeError(''); }}
+                      placeholder="كلمة مرور صاحب الموقع السرية..."
+                      className="w-full bg-[#141838] text-white text-xs rounded-xl pl-9 pr-10 py-2.5 border border-amber-500/30 focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowOwnerPwd(p => !p)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                    >
+                      {showOwnerPwd ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                     </button>
-                  )}
+                  </div>
+                  <button
+                    onClick={handleVerifyOwnerPassword}
+                    className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition active:scale-95"
+                  >
+                    تحقق
+                  </button>
                 </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>تم التحقق! أدخل الرمز الجديد (8 أرقام):</span>
+                </div>
+                <div className="flex gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      type={showNewCode ? 'text' : 'password'}
+                      inputMode="numeric"
+                      maxLength={8}
+                      value={newMasterCode}
+                      onChange={e => { setNewMasterCode(e.target.value.replace(/\D/g, '').slice(0, 8)); setChangeError(''); }}
+                      placeholder="الرمز الجديد (8 أرقام)"
+                      className="w-full bg-[#141838] text-amber-200 font-mono tracking-widest text-center text-sm rounded-xl px-4 py-2.5 border border-amber-500/40 focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowNewCode(p => !p)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white transition"
+                    >
+                      {showNewCode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                  <button
+                    onClick={handleChangeMasterPasscode}
+                    disabled={newMasterCode.length !== 8}
+                    className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 text-xs font-black transition active:scale-95"
+                  >
+                    حفظ
+                  </button>
+                </div>
+                <div className="text-[10px] text-slate-500 text-center">{newMasterCode.length} / 8 خانات</div>
+              </>
+            )}
+
+            {changeError && (
+              <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{changeError}</span>
               </div>
-            ))}
+            )}
           </div>
-        </div>
-
-        {/* Floor Snapshot */}
-        <div className="p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-sm font-bold text-white tracking-tight">Floor Snapshot</h3>
-                <p className="text-xs text-slate-400">Live physical table load across sectors</p>
-              </div>
-              <div className="text-right">
-                <span className="text-xs font-bold text-emerald-400">21 / 25</span>
-                <div className="text-[10px] text-slate-400">Tables</div>
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-xs mb-1.5">
-                  <span className="text-slate-300 font-medium">Main Dining Room</span>
-                  <span className="text-white font-bold">14/16 Seated (88%)</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[#1b224c] overflow-hidden">
-                  <div className="h-full bg-gradient-to-r from-blue-500 to-coral-400 rounded-full" style={{ width: '88%' }}></div>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs mb-1.5">
-                  <span className="text-slate-300 font-medium">Patio & Garden Terrace</span>
-                  <span className="text-white font-bold">5/6 Seated (83%)</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[#1b224c] overflow-hidden">
-                  <div className="h-full bg-emerald-400 rounded-full" style={{ width: '83%' }}></div>
-                </div>
-              </div>
-
-              <div>
-                <div className="flex justify-between text-xs mb-1.5">
-                  <span className="text-slate-300 font-medium">Bar & High Top Counters</span>
-                  <span className="text-white font-bold">8/10 Seated (80%)</span>
-                </div>
-                <div className="w-full h-2 rounded-full bg-[#1b224c] overflow-hidden">
-                  <div className="h-full bg-purple-500 rounded-full" style={{ width: '80%' }}></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <button 
-            onClick={() => onNavigate('floor-tables')}
-            className="w-full mt-6 py-2.5 rounded-xl bg-[#161c40] hover:bg-[#1d2557] border border-white/[0.08] text-xs font-semibold text-slate-200 hover:text-white transition flex items-center justify-center gap-2 group"
-          >
-            <span>Jump to Interactive Floor Plan</span>
-            <ArrowUpRight className="w-4 h-4 text-coral-400 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom Row: Floor Staff Performance & Active Station Assignments */}
-      <div className="p-5 rounded-2xl bg-[#101432] border border-white/[0.07] shadow-xl">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-white tracking-tight flex items-center gap-2">
-            <Users className="w-4 h-4 text-coral-400" />
-            <span>Floor Staff Performance & Active Station Assignments</span>
-          </h3>
-          <span className="text-xs text-slate-400">4 Key Stations Tracked</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {STAFF_ASSIGNMENTS.map((staff, idx) => (
-            <div key={idx} className="p-3.5 rounded-xl bg-[#14193b] border border-white/[0.04] flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-xl ${staff.avatarColor} text-white font-bold flex items-center justify-center text-xs shadow-md flex-shrink-0`}>
-                {staff.initials}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white truncate">{staff.name}</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-                </div>
-                <div className="text-[10px] text-slate-400 truncate">{staff.section}</div>
-                <div className="mt-1 flex items-center justify-between text-[11px] pt-1 border-t border-white/[0.04]">
-                  {staff.status === 'expediter' ? (
-                    <>
-                      <span className="text-slate-400">KDS Station</span>
-                      <span className="text-emerald-400 font-semibold">{staff.outputRate}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-slate-400">{staff.tables} Tables</span>
-                      <span className="text-white font-semibold">${staff.sales?.toFixed(2)}</span>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        )}
       </div>
     </div>
   );
 };
-

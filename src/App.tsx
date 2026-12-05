@@ -150,13 +150,12 @@ const AppContent: React.FC = () => {
   // ─────────────────────────────────────────────────────────────
   const isOwner = currentUserRole === 'صاحب الموقع' || currentUserRole === 'صاحب المطعم' || currentUserRole === 'Restaurant Owner';
 
-  // For the owner, remove order-taking (POS) from navigation completely
+  // For the owner, remove order-taking (POS) and floor-tables from navigation
   const mobileNavItems: { id: NavView; label: string; icon: any; badge?: number | string }[] = isOwner
     ? [
         { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
         { id: 'live-orders', label: 'Orders', icon: Receipt, badge: orders.length },
         { id: 'kds', label: 'KDS', icon: UtensilsCrossed, badge: kdsTickets.length },
-        { id: 'floor-tables', label: 'Tables', icon: Grid2x2 },
         { id: 'reports', label: 'Reports', icon: BarChart3 },
       ]
     : [

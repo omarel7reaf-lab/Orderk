@@ -12,7 +12,8 @@ import {
   KeyRound,
   ShieldAlert,
   CheckCircle2,
-  Cpu
+  Cpu,
+  RotateCcw
 } from 'lucide-react';
 import { playChime } from '../utils/sound';
 import { MENU_ITEMS, INITIAL_TABLES } from '../data/mockData';
@@ -100,7 +101,6 @@ export const OrderKTerminal: React.FC<OrderKTerminalProps> = ({
       timestamp: new Date(),
     },
   ]);
-
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -108,6 +108,22 @@ export const OrderKTerminal: React.FC<OrderKTerminalProps> = ({
   const [showKeyModal, setShowKeyModal] = useState(false);
   const [tempKey, setTempKey] = useState(apiKey);
   const [aiSource, setAiSource] = useState<'openai' | 'live-gateway'>('live-gateway');
+
+  const getInitialMessage = (): Message => ({
+    role: 'assistant',
+    content: isCustomer
+      ? `أهلاً بك يا فندم في مطعم **Downtown Bistro**! 🍽️✨\n\nأنا مساعدك الذكي لاختيار أشهى الأطباق والمشروبات. اسألني عن أفضل وجبة ستيك، الأطباق النباتية، أو مكونات أي طبق وسأرشدك فوراً!`
+      : `مرحباً بك! أنا **OrderK AI Co-Pilot** 🤖 المتصل بنظام الإدارة.\n\nيمكنك سؤالي عن مبيعات الوردية ($8,429)، حالة الطاولات، سرعة المطبخ (KDS)، أو خطوات تنفيذ أي عملية في الـ POS.`,
+    timestamp: new Date(),
+  });
+
+  const handleRefresh = () => {
+    setMessages([getInitialMessage()]);
+    setInput('');
+    setIsTyping(false);
+    playChime('bump');
+    setTimeout(() => inputRef.current?.focus(), 150);
+  };
 
   const inputRef = useRef<HTMLInputElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -315,6 +331,15 @@ export const OrderKTerminal: React.FC<OrderKTerminalProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 text-slate-400">
+            {/* Refresh Button — Resets the entire conversation */}
+            <button
+              onClick={handleRefresh}
+              className="p-1 rounded hover:bg-emerald-500/20 hover:text-emerald-400 transition"
+              title="إعادة تشغيل المحادثة من البداية"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+
             {/* OpenAI Key Configuration Button */}
             <button
               onClick={() => setShowKeyModal(true)}

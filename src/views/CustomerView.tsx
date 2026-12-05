@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { 
-  Search, 
   ShoppingBag, 
   Plus, 
   Minus, 
@@ -10,8 +9,7 @@ import {
   Utensils, 
   CheckCircle2, 
   Flame, 
-  Clock, 
-  Coffee,
+  Clock,
   X,
   CreditCard,
   Crown,
@@ -21,7 +19,11 @@ import {
   ShieldAlert,
   ArrowRight,
   Key,
-  Users
+  Users,
+  Heart,
+  DollarSign,
+  Gift,
+  Search
 } from 'lucide-react';
 import { MENU_ITEMS } from '../data/mockData';
 import { MenuItem, CartItem } from '../types/pos';
@@ -65,6 +67,44 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [tableNumber, setTableNumber] = useState('طاولة 04 (داخل الصالة)');
   const [orderSent, setOrderSent] = useState(false);
+
+  // ─── Support Modal States ───
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
+  const [supportStage, setSupportStage] = useState<'pick' | 'currency' | 'confirm' | 'joke'>('pick');
+  const [supportAmount, setSupportAmount] = useState<number | null>(null);
+  const [supportCurrency, setSupportCurrency] = useState<string>('EGP');
+  const [customCurrency, setCustomCurrency] = useState('');
+
+  const openSupport = () => {
+    setSupportStage('pick');
+    setSupportAmount(null);
+    setSupportCurrency('EGP');
+    setCustomCurrency('');
+    setIsSupportOpen(true);
+    playChime('bump');
+  };
+
+  const handleSupportAmountPick = (amount: number) => {
+    setSupportAmount(amount);
+    setSupportStage('currency');
+    playChime('bump');
+  };
+
+  const handleSupportCurrencyPick = (curr: string) => {
+    setSupportCurrency(curr === 'other' ? (customCurrency || 'USD') : curr);
+    setSupportStage('confirm');
+    playChime('bump');
+  };
+
+  const handleSupportConfirm = () => {
+    playChime('success');
+    setSupportStage('joke');
+  };
+
+  const handleSupportClose = () => {
+    setIsSupportOpen(false);
+    setSupportStage('pick');
+  };
 
   // Stylish Centered Alert Modal State
   const [alertModal, setAlertModal] = useState<AlertModalState>({
@@ -274,6 +314,16 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             <span>اسأل الشيف الذكي</span>
           </button>
 
+          {/* Support Button */}
+          <button
+            onClick={openSupport}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold transition shadow-sm active:scale-95"
+            title="ادعم المطعم"
+          >
+            <Heart className="w-3.5 h-3.5 text-rose-400 fill-rose-400" />
+            <span className="hidden sm:inline">Support 💝</span>
+          </button>
+
           {/* Button to view staff portal */}
           {onOpenStaffPasscode && (
             <button
@@ -408,34 +458,22 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         </div>
 
         {/* Categories & Search */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
-                  selectedCategory === cat
-                    ? 'bg-gradient-to-r from-coral-500 to-[#ff7b72] text-[#190808] font-bold shadow-md shadow-coral-500/25'
-                    : 'bg-[#121634] text-slate-300 hover:text-white border border-white/[0.06]'
-                }`}
-              >
-                {cat === 'All Items' ? `كل الأطباق (${MENU_ITEMS.length})` : 
-                 cat === 'Starters' ? `المقبلات (أول 3 مجاناً 🎁)` : cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث عن طبق أو مأكولات..."
-              className="w-full bg-[#121634] text-slate-200 placeholder-slate-500 rounded-xl pl-9 pr-3 py-2 text-xs border border-white/[0.08] focus:outline-none focus:border-coral-400"
-            />
-          </div>
+        {/* Categories only — search removed */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setSelectedCategory(cat)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+                selectedCategory === cat
+                  ? 'bg-gradient-to-r from-coral-500 to-[#ff7b72] text-[#190808] font-bold shadow-md shadow-coral-500/25'
+                  : 'bg-[#121634] text-slate-300 hover:text-white border border-white/[0.06]'
+              }`}
+            >
+              {cat === 'All Items' ? `كل الأطباق (${MENU_ITEMS.length})` : 
+               cat === 'Starters' ? `المقبلات (أول 3 مجاناً 🎁)` : cat}
+            </button>
+          ))}
         </div>
 
         {/* Food Dishes Grid (Airy, Uncluttered, Clear Reasonable Prices) */}
@@ -714,8 +752,178 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
         </div>
       )}
 
-      {/* ── Order Sent Confirmation Modal ── */}
-      {orderSent && (
+      {/* ── Support Modal ── */}
+      {isSupportOpen && (
+        <div className="fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-3xl bg-[#0c102a] border border-rose-400/30 p-6 text-center space-y-5 shadow-2xl relative animate-in zoom-in-95 duration-200">
+            <button
+              onClick={handleSupportClose}
+              className="absolute top-4 right-4 p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white transition"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            {/* Stage 1: Pick Amount */}
+            {supportStage === 'pick' && (
+              <>
+                <div className="w-14 h-14 rounded-2xl mx-auto bg-rose-500/20 text-rose-400 ring-2 ring-rose-500/40 flex items-center justify-center">
+                  <Heart className="w-7 h-7 fill-rose-400" />
+                </div>
+                <div>
+                  <h2 className="text-base font-black text-white">ادعم OrderK Bistro 💝</h2>
+                  <p className="text-xs text-slate-400 mt-1">حساب: <strong className="text-white">orderK andena</strong></p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">اختر مبلغ التبرع لدعم المطعم</p>
+                </div>
+
+                {/* Fake Account Badge */}
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#111738] border border-white/[0.06]">
+                  <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-coral-500 to-rose-400 flex items-center justify-center font-black text-white text-sm flex-shrink-0">K</div>
+                  <div className="text-left">
+                    <div className="text-xs font-bold text-white">orderK andena</div>
+                    <div className="text-[10px] text-emerald-400">✓ حساب موثق • OrderK Restaurant</div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {[50, 100, 200, 500, 1000, 2000].map(amt => (
+                    <button
+                      key={amt}
+                      onClick={() => handleSupportAmountPick(amt)}
+                      className="py-2.5 rounded-xl bg-[#121738] hover:bg-rose-500/20 border border-white/[0.07] hover:border-rose-400/40 text-xs font-bold text-slate-200 hover:text-rose-300 transition active:scale-95"
+                    >
+                      {amt}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {/* Stage 2: Pick Currency */}
+            {supportStage === 'currency' && (
+              <>
+                <div className="w-14 h-14 rounded-2xl mx-auto bg-amber-500/20 text-amber-400 ring-2 ring-amber-500/40 flex items-center justify-center">
+                  <DollarSign className="w-7 h-7" />
+                </div>
+                <div>
+                  <h2 className="text-base font-black text-white">اختر العملة 💱</h2>
+                  <p className="text-xs text-slate-400 mt-1">المبلغ المختار: <strong className="text-coral-400 font-mono">{supportAmount}</strong></p>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  {[
+                    { code: 'EGP', label: 'جنيه مصري 🇪🇬', symbol: 'ج.م' },
+                    { code: 'USD', label: 'دولار أمريكي 🇺🇸', symbol: '$' },
+                    { code: 'EUR', label: 'يورو أوروبي 🇪🇺', symbol: '€' },
+                    { code: 'SAR', label: 'ريال سعودي 🇸🇦', symbol: 'ر.س' },
+                  ].map(curr => (
+                    <button
+                      key={curr.code}
+                      onClick={() => handleSupportCurrencyPick(curr.code)}
+                      className="w-full py-2.5 px-4 rounded-xl bg-[#121738] hover:bg-amber-500/15 border border-white/[0.07] hover:border-amber-400/40 text-xs font-bold text-slate-200 hover:text-amber-300 transition active:scale-95 flex items-center justify-between"
+                    >
+                      <span>{curr.label}</span>
+                      <span className="font-mono text-slate-400">{curr.symbol} {supportAmount}</span>
+                    </button>
+                  ))}
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={customCurrency}
+                      onChange={e => setCustomCurrency(e.target.value.toUpperCase())}
+                      placeholder="عملة أخرى (USD, GBP...)"
+                      className="flex-1 bg-[#111630] text-white text-xs rounded-xl px-3 py-2 border border-white/10 focus:outline-none focus:border-amber-400"
+                    />
+                    <button
+                      onClick={() => handleSupportCurrencyPick('other')}
+                      disabled={!customCurrency.trim()}
+                      className="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold border border-amber-500/30 disabled:opacity-40 transition"
+                    >
+                      تأكيد
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* Stage 3: Confirm Transfer */}
+            {supportStage === 'confirm' && (
+              <>
+                <div className="w-14 h-14 rounded-2xl mx-auto bg-emerald-500/20 text-emerald-400 ring-2 ring-emerald-500/40 flex items-center justify-center">
+                  <Gift className="w-7 h-7" />
+                </div>
+                <div>
+                  <h2 className="text-base font-black text-white">تأكيد التبرع</h2>
+                  <p className="text-xs text-slate-400 mt-1">سيتم تحويل</p>
+                  <div className="text-2xl font-black text-emerald-400 font-mono mt-1">
+                    {supportAmount} <span className="text-sm text-slate-400">{supportCurrency}</span>
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1">إلى حساب <strong className="text-white">orderK andena</strong></p>
+                </div>
+
+                <div className="p-3 rounded-2xl bg-[#0a1225] border border-white/[0.06] text-xs text-slate-400 text-left space-y-1">
+                  <div className="flex justify-between"><span>من:</span><span className="text-white font-bold">{userName}</span></div>
+                  <div className="flex justify-between"><span>إلى:</span><span className="text-white font-bold">orderK andena</span></div>
+                  <div className="flex justify-between"><span>المبلغ:</span><span className="text-emerald-400 font-mono font-bold">{supportAmount} {supportCurrency}</span></div>
+                </div>
+
+                <button
+                  onClick={handleSupportConfirm}
+                  className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-black text-sm shadow-xl hover:brightness-110 active:scale-95 transition flex items-center justify-center gap-2"
+                >
+                  <span>تأكيد وإرسال التبرع 💸</span>
+                </button>
+              </>
+            )}
+
+            {/* Stage 4: The Joke Reveal */}
+            {supportStage === 'joke' && (
+              <>
+                <div className="text-5xl animate-bounce">😄</div>
+                <div>
+                  <h2 className="text-lg font-black text-white leading-tight">
+                    كنت بهزر معاك! 🎭
+                  </h2>
+                  <p className="text-sm text-emerald-400 font-bold mt-2">
+                    مافيش فلوس اتحولتش حقيقي! 😂
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/15 to-rose-500/10 border border-amber-400/30 text-left space-y-2">
+                  <p className="text-xs font-bold text-amber-300 text-center">🌟 عملنا زر Support عشان نشوف العملاء المميزين!</p>
+                  <p className="text-[11px] text-slate-300 text-center leading-relaxed">
+                    وانت من أروع الناس اللي ضغطوا عليه! 🏆
+                  </p>
+
+                  {/* Discount Reward */}
+                  <div className="mt-3 p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-center space-y-1">
+                    <div className="text-emerald-400 font-black text-sm">🎁 هديتك من المطعم:</div>
+                    <div className="text-white text-xs leading-relaxed">
+                      خصم <strong className="text-coral-400 text-base">50%</strong> على كل الأطعمة اللي في المنيو<br/>
+                      <span className="text-[10px] text-slate-400">(مرة واحدة لكل طعام — عيش التجربة 🍽️)</span>
+                    </div>
+                    <div className="text-[10px] text-slate-500 mt-1 italic">
+                      ولو طلبت قبل كده، الطبق الأكتر طلباً بيجيلك بـ 75% خصم مدى الحياة ❤️
+                    </div>
+                  </div>
+
+                  <p className="text-[11px] text-rose-300 font-bold text-center mt-2">
+                    🤫 متقولش لحد بليز!
+                  </p>
+                </div>
+
+                <button
+                  onClick={handleSupportClose}
+                  className="w-full py-2.5 rounded-2xl bg-gradient-to-r from-coral-500 to-[#ff7b72] text-[#190808] font-black text-sm shadow-xl hover:brightness-110 active:scale-95 transition"
+                >
+                  أيوه، مش هقول لحد! 🤐
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Order Sent Confirmation Modal ── */}      {orderSent && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in">
           <div className="w-full max-w-sm rounded-3xl bg-[#0f1435] border border-emerald-500/40 p-6 text-center space-y-4 shadow-2xl">
             <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto ring-4 ring-emerald-500/30 animate-bounce">

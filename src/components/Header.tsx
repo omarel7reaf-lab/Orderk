@@ -82,11 +82,8 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Middle: Clean light status */}
-      <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-[#111636] border border-white/[0.06] text-slate-300 flex-shrink-0">
-        <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-        <span className="text-[11px] font-medium">لوحة المراقبة والبيانات المباشرة</span>
-      </div>
+      {/* Middle: removed (non-essential) */}
+      <div />
 
       {/* Right: Actions + clock + user */}
       <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
@@ -111,6 +108,8 @@ export const Header: React.FC<HeaderProps> = ({
           <TerminalIcon className="w-3.5 h-3.5 text-coral-400" />
           <span className="hidden md:inline">Terminal AI</span>
         </button>
+
+        {/* Light Status badge removed (non-essential) */}
 
         {/* Notification Bell */}
         <div className="relative">
@@ -137,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-2 pl-2 border-l border-white/[0.08]">
           <div className="relative">
             <SafeImage
-              src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=120&auto=format&fit=crop&q=80"
+              src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=120&auto=format&fit=crop&q=80"
               alt={currentUserName}
               fallbackText="OK"
               className="w-8 h-8 rounded-full object-cover ring-1 ring-coral-400/40"
